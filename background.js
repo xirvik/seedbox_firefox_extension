@@ -91,6 +91,7 @@ net.xirvik.seedbox = (function(my)
 				base: server.url,
                         	user: server.user,
                         	pass: server.pass,
+				token: server.token,
 				method: 'POST',
 				data: formData,
 				success: my.standardSuccessHandling,
@@ -651,6 +652,7 @@ net.xirvik.seedbox = (function(my)
 							base: server.url,
                         				user: server.user,
 			                        	pass: server.pass,
+							token: server.token,
 							success: function( ret )
 							{
 								ret["basedir"] = ret["basedir"] || "";
@@ -718,164 +720,6 @@ net.xirvik.seedbox = (function(my)
 					my.notify('error','Upload function not found.',server.url);
 		},
 		
-		configInProgress: false,
-
-		parseConfigXML: function( xml, user, pass )
-		{
-			xml = xml.documentElement;
-		        if((xml.nodeName == "autoconf") && (xml.getAttribute("name") == "xirvik"))
-			{
-				var servers = xml.getElementsByTagName("server");
-				var success = 0;
-				for(var i = 0; i < servers.length; i++)
-				{
-					var server = servers[i];
-					var optiontags = server.getElementsByTagName("option");
-					var host = "", username = "", passwd = "", description = "", client = "";
-					for(var k = 0; k < optiontags.length; k++)
-					{
-                        			var value = optiontags[k].getAttribute("value");
-						switch(optiontags[k].getAttribute("name"))
-                        			{
-				                        case "host":
-				                        {
-					                        host = value;
-					                        break;
-							}
-				                        case "username":
-				                        {
-					                        username = value;
-					                        break;
-							}
-				                        case "pass":
-				                        {
-					                        passwd = value;
-					                        break;
-							}
-				                        case "description":
-				                        {
-					                        description = value;
-					                        break;
-							}
-				                        case "client":
-				                        {
-					                        client = (value=='rutorrent 3.x') ? 'rutorrent' : value;
-					                        break;
-        				                }
-						}
-                       			}
-					var tmphost = host;
-                                        if( (!tmphost.length || (tmphost == "/") || (tmphost == "\\")) &&
-						!window.confirm("[" + host + "]: "+my.t('seedbox_incorrect_path')) )
-                                                return;
-                                        if(!i)
-					{
-						tmphost = my.getHost(tmphost);
-
-						var found = false;
-						for(var j = 0; j < my.extension.options.servers.length; j++)
-                                            	{
-							if( my.getHost(my.extension.options.servers[j].url)==tmphost )
-                                                	{
-                                                		found = true;
-								break;
-                                                	}
-						}
-						if(found && !window.confirm("[" + tmphost + "]: "+my.t('seedbox_data_found')))
-							return;
-
-						for(var j = 0; j < my.extension.options.servers.length; )
-						{
-							if( my.getHost(my.extension.options.servers[j].url)==tmphost )
-								my.extension.options.servers.splice(j, 1);
-                                       	                else
-                                        	                j++;
-        					}
-					}
-		                        if(!username && user && user.length)
-			                        username = user;
-		                        if(!passwd && pass && pass.length)
-			                        passwd = pass;
-
-					my.extension.options.servers.push(
-					{
-						pass: passwd,
-						descr: description,
-						url: host,
-						user: username,
-						client: client
-					});
-		                        success++;
-				}
-				if(success)
-				{
-					my.extension.setOptions();
-					my.extension.makeMenu();
-					my.notify("info",my.t("autoconfiguration_succeeded")+success);
-				}
-			}
-		},
-
-		configHandler: function(details)
-		{
-			if( !my.extension.configInProgress && 
-				(details.type != "xmlhttprequest") && 
-				(details.tabId>=0) &&
-				my.extension.options.enabled )
-			{
-				my.extension.configInProgress = true;
-				var type = null;
-				var user = null;
-				var pass = null;				
-				for(var i = 0; i < details.responseHeaders.length; i++)
-       	        		{
-					var header = details.responseHeaders[i];
-					switch(header.name.toLowerCase())
-					{
-						case "content-type":
-						{
-							type = header.value;
-							break;
-						}
-						case "authorization-echo":
-						{
-							var loginstr = atob(header.value);
-							if(loginstr && loginstr.length && (loginstr.indexOf(":") != -1))
-                            				{
-								loginstr = loginstr.split(":");
-				                                user = loginstr[0];
-                                				pass = loginstr[1];
-                            				}
-							break;
-						}
-					}
-				}
-				if((type == "application/seedboxconfig") && user && pass)
-				{
-					my.ajax(
-					{
-						url: details.url,
-						mimeType: 'text/xml',
-						success: function( dummy, xhr )
-						{
-							var xml = xhr.responseXML;
-							if(xml)
-								my.extension.parseConfigXML( xml, user, pass );
-							else
-								my.notify("error","autoconfiguration_failed");
-							my.extension.configInProgress = false;
-						},
-						error: function()
-						{
-							my.notify("error","autoconfiguration_failed");
-							my.extension.configInProgress = false;							
-						}
-					});
-				}
-				return( { redirectUrl: 'javascript:void()' } );				
-			}
-		},
-
 		isSeedboxRelatedURL: function( url )
 		{
 			var ret = false;
@@ -957,10 +801,6 @@ net.xirvik.seedbox = (function(my)
 		{
 			my.extension.options = my.merge( my.conf.options_default, options );
 			chrome.runtime.onMessage.addListener( my.extension.requestHandler );
-			chrome.webRequest.onHeadersReceived.addListener( my.extension.configHandler,
-			{
-				urls: [ my.conf.confFilter ]
-			}, ["responseHeaders", "blocking"]);
 			chrome.webRequest.onHeadersReceived.addListener( my.extension.torrentHandler, 
 			{
 				urls: ["*://*/*"]

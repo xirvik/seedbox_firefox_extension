@@ -22,7 +22,7 @@ net.xirvik.seedbox = (function(my)
 			enabled:   true	 	/* is extension enabled */
 		},
 		notificationDelay: 5000,
-		confFilter: "*://*.xirvik.com/browsers_addons/get_addon_config.php",
+		confFilter: /^https:\/\/[a-z0-9-]+\.xirvik\.com\/dashboard\/#\/addons\/connect$/,
 		xirvikDomain: '.xirvik.com'
 	};
             

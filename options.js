@@ -106,11 +106,41 @@ net.xirvik.seedbox = (function(my)
               			$("#servers").append(
               				$("<tr>").append(
                					$("<td>").attr("width","50%").text(server.url)).append(
-               					$("<td>").attr("width","25%").text(server.user)).append(
+               					$("<td>").attr("width","25%").text(my.options.userColumn(server))).append(
                      				$("<td>").attr("width","25%").text(server.client)).data(server));
 			}
 		},
 		
+		userColumn: function( server )
+		{
+			return( server.token ? my.t('token_connected') : server.user );
+		},
+
+		/* Shows the token block (and hides user/pass) when the entry carries a
+		   token minted by the seedbox panel; returns the token fields to keep. */
+		showToken: function( server )
+		{
+			var token = (server && server.token) ?
+			{
+				token: server.token,
+				token_id: server.token_id || '',
+				token_label: server.token_label || ''
+			} : null;
+			if(token)
+			{
+				var name = token.token_label || server.descr || '';
+				$("#entry_token_label").text(name.length ? ' (' + name + ')' : '');
+				$("#entry_token").show();
+				$("#entry_credentials").hide();
+			}
+			else
+			{
+				$("#entry_token").hide();
+				$("#entry_credentials").show();
+			}
+			return(token);
+		},
+
 		closeHint: function()
 		{
 			$("#entry .hint").hide();
@@ -293,6 +323,7 @@ net.xirvik.seedbox = (function(my)
 			});
 
 			$("#entry select").change();
+			my.options.showToken(null);
 			$("#entry .save").off("click").on("click", function()
                 	{
                 		my.options.addServersLine(
@@ -330,6 +361,12 @@ net.xirvik.seedbox = (function(my)
 			$("#entry input#permanent_directory").val(server.dir);
 			$("#entry input#webui_password").val(server.deluge_pass);
 			$("#entry select").change();
+			var token = my.options.showToken(server);
+			$("#entry_token_clear").off("click").on("click", function()
+			{
+				token = my.options.showToken(null);
+				$.fancybox.update();
+			});
 
 			$("#entry .save").off("click").on("click", function()
                 	{
@@ -346,9 +383,11 @@ net.xirvik.seedbox = (function(my)
 					dir: $("#entry input#permanent_directory").val(),
 					deluge_pass: $("#entry input#webui_password").val()
                 		};
-				row.data(server);
+				if(token)
+					server = my.merge(server, token);
+				row.removeData().data(server);
 				row.find("td:eq(0)").text(server.url);
-				row.find("td:eq(1)").text(server.user);
+				row.find("td:eq(1)").text(my.options.userColumn(server));
 				row.find("td:eq(2)").text(server.client);
 				$.fancybox.close();
                 	});
@@ -404,10 +443,12 @@ net.xirvik.seedbox = (function(my)
 			var server = $("#servers tr.current").data();
 			my.ajax( 
 			{
-				url: server.url,
+				// the token is accepted only by addtorrent.php and _getdir
+				url: server.token ? my.addslash(server.url)+"plugins/_getdir/info.php?mode=dirlist" : server.url,
 				base: server.url,
 				user: server.user,
 				pass: server.pass,
+				token: server.token,
 				success: function()
 				{
 					$.fancybox.hideLoading();

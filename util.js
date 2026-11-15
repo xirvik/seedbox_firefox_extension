@@ -125,12 +125,24 @@ net.xirvik.seedbox = (function(my)
 			var sep = options.url.indexOf('?') === -1 ? '?' : '&';
         		options.url = options.url + sep + '_=' + new Date().getTime();
 		}
-		xhr.open(options.method, options.url, true, options.user, options.pass);
-		xhr.withCredentials = true;
+		var headers = my.merge({}, options.headers);
+		if(options.token)
+		{
+			/* token auth: no Basic credentials and no cookies */
+			delete headers['Authorization'];
+			headers['X-Xirvik-Extension-Auth'] = options.token;
+			xhr.open(options.method, options.url, true);
+			xhr.withCredentials = false;
+		}
+		else
+		{
+			xhr.open(options.method, options.url, true, options.user, options.pass);
+			xhr.withCredentials = true;
+		}
 		xhr.mozBackgroundRequest = true;
 		xhr.timeout = my.getOption('timeout')*1000;
-		for( var hdr in (options.headers || {}) )
-			xhr.setRequestHeader( hdr, options.headers[hdr] );
+		for( var hdr in headers )
+			xhr.setRequestHeader( hdr, headers[hdr] );
 		if(options.mimeType)
 			xhr.overrideMimeType(options.mimeType);
 		if(options.responseType)

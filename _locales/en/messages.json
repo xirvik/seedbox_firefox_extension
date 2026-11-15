@@ -11,6 +11,18 @@
    "autoconfiguration_failed": {
       "message": "Autoconfiguration failed - autoconf service not found."
    },
+   "extension_connect_expired": {
+      "message": "Could not connect the extension: the seedbox account has expired."
+   },
+   "extension_connect_failed": {
+      "message": "Could not connect the extension to the seedbox."
+   },
+   "extension_connect_login": {
+      "message": "Could not connect the extension: log in to the seedbox panel first, then click Connect again."
+   },
+   "extension_connect_too_many": {
+      "message": "Could not connect the extension: too many browsers are connected. Disconnect one in the seedbox panel, then try again."
+   },
    "autoconfiguration_succeeded": {
       "message": "Autoconfiguration succeeded, number of clients were setup: "
    },
@@ -340,6 +352,12 @@
    },
    "you_can_also_use": {
       "message": "You can use"
+   },
+   "token_clear": {
+      "message": "Clear token and use username/password"
+   },
+   "token_connected": {
+      "message": "Connected with a token"
    },
    "your_description_for": {
       "message": "Description, comment..."

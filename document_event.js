@@ -84,6 +84,7 @@ net.xirvik.seedbox = (function(my)
 					base: this.url,
 					user: this.server.user,
 			                pass: this.server.pass,
+					token: this.server.token,
 				} });
 			}
 		}

@@ -115,12 +115,19 @@
 			</div>						
 			<input id="entry_host" type="text" data-i18n-title='full_path_to_the_seedbox'/>
 			<br />
-			<div data-i18n='username_'></div>
-			<input id="entry_user" type="text" data-i18n-title='user_name_registered'/>
-			<br />
-			<div data-i18n='password'></div>
-			<input id="entry_pass" type="password" data-i18n-title='password_for_the_above'/>
-			<br />
+			<div id="entry_token">
+				<div><span data-i18n='token_connected'></span><span id="entry_token_label"></span></div>
+				<button id="entry_token_clear" data-i18n='token_clear'></button>
+				<br />
+			</div>
+			<div id="entry_credentials">
+				<div data-i18n='username_'></div>
+				<input id="entry_user" type="text" data-i18n-title='user_name_registered'/>
+				<br />
+				<div data-i18n='password'></div>
+				<input id="entry_pass" type="password" data-i18n-title='password_for_the_above'/>
+				<br />
+			</div>
 			<div data-i18n='description'></div>
 			<input id="entry_description" type="text" data-i18n-title='your_description_for'/>
 			<br />
