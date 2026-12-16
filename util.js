@@ -154,24 +154,20 @@ net.xirvik.seedbox = (function(my)
 		{
 			if(xhr.readyState == 4)
 			{
-				switch(xhr.status)
-       	    			{
-					case 200:
+				/* any 2xx is success: qBittorrent 5.2+ answers login with 204 and pending magnet adds with 202 */
+				if((xhr.status >= 200) && (xhr.status < 300))
+				{
+					if(options.success)
 					{
-						if(options.success)
-						{
-							var ret = null;
-							try{ ret = JSON.parse(xhr.response); } catch(e) {};
-							options.success(ret,xhr,options.base);
-						}
-						break;
-                    			}
-					default:
-					{
-						if(options.error)
-							options.error(xhr.status,options.base);
-						break;
+						var ret = null;
+						try{ ret = JSON.parse(xhr.response); } catch(e) {};
+						options.success(ret,xhr,options.base);
 					}
+				}
+				else
+				{
+					if(options.error)
+						options.error(xhr.status,options.base);
 				}
 			}
 		};

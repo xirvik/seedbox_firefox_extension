@@ -177,6 +177,38 @@ test('background ajax message (dir browser) keeps the token', () => {
     assert.strictEqual(t.xhrs[0].headers['X-Xirvik-Extension-Auth'], TOKEN);
 });
 
+test('ajax treats any 2xx as success and other statuses as errors', async () => {
+    const statuses = { '/s200': 200, '/s202': 202, '/s204': 204, '/s301': 301, '/s401': 401 };
+    const t = makeContext({ reply: (url) => ({ status: statuses[new URL(url).pathname], body: '' }) });
+    ['config.js', 'util.js'].forEach(t.load);
+    const ok = [];
+    const failed = [];
+    Object.keys(statuses).forEach((p) => t.my().ajax({
+        url: 'https://box1.xirvik.com' + p, method: 'POST',
+        success: () => ok.push(statuses[p]), error: (s) => failed.push(s)
+    }));
+    await tick();
+    assert.deepStrictEqual(ok.sort(), [200, 202, 204]);
+    assert.deepStrictEqual(failed.sort(), [301, 401]);
+});
+
+test('qBittorrent 5.2: 204 login, then 202 add reports success', async () => {
+    const server = { url: 'https://box1.xirvik.com/qbittorrent/', client: 'qbittorrent', descr: 'x', user: 'u', pass: 'p' };
+    const t = makeContext({
+        options: { servers: [server], enabled: true, timeout: 15, console: false, messageuc: true, messageuf: true },
+        reply: (url) => url.includes('auth/login') ? { status: 204, body: '' }
+            : { status: 202, body: '{"success_count":0,"failure_count":0,"pending_count":1,"added_torrent_ids":[]}' }
+    });
+    ['config.js', 'util.js', 'background.js'].forEach(t.load);
+    const notes = [];
+    t.my().notify = (type, text) => notes.push([type, text]);
+    t.my().standardErrorHandling = (status) => notes.push(['error', status]);
+    t.my().extension.qBittorrentUpload(server, { magnet: true, data: 'magnet:?xt=urn:btih:0' });
+    await tick();
+    assert.ok(t.xhrs.some((x) => x.args.url.endsWith('api/v2/torrents/add')), 'add request sent after 204 login');
+    assert.deepStrictEqual(notes, [['info', 'torrent_uploaded']]);
+});
+
 test('deluge upload never sends the token', () => {
     const t = background(tokenServer);
     const s = Object.assign({}, tokenServer, { client: 'deluge', url: 'https://box1.xirvik.com/deluge/', user: 'u', pass: 'p' });
